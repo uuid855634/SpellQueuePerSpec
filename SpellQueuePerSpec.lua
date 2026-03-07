@@ -19,6 +19,10 @@ end
 
 local DEFAULT_VALUE = 400
 
+-- 防重复缓存
+local lastValue = nil
+local lastSpecID = nil
+
 local function ApplySetting(showMsg)
     if not SpellQueuePerSpecDB.enabled then return end
 
@@ -27,21 +31,27 @@ local function ApplySetting(showMsg)
     if not specID then return end
 
     local value = DEFAULT_VALUE
+    local hasSavedValue = false
 
     if SpellQueuePerSpecDB[classFile]
         and SpellQueuePerSpecDB[classFile][specID] then
 
         value = SpellQueuePerSpecDB[classFile][specID]
+        hasSavedValue = true
     end
 
-    -- 永远主动设置
+    -- 防止重复触发
+    if lastSpecID == specID and lastValue == value then
+        return
+    end
+
+    lastSpecID = specID
+    lastValue = value
+
     SetCVar("SpellQueueWindow", value)
 
     if showMsg then
-        if value == DEFAULT_VALUE and
-           (not SpellQueuePerSpecDB[classFile] or
-            not SpellQueuePerSpecDB[classFile][specID]) then
-
+        if not hasSavedValue and value == DEFAULT_VALUE then
             Print("No saved value. Using default = 400")
         else
             Print("Applied SpellQueueWindow = " .. value)
@@ -59,9 +69,11 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 
 frame:SetScript("OnEvent", function(self, event, arg1)
+
     if event == "PLAYER_LOGIN" then
         InitDB()
         ApplySetting(true)
+
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
         if arg1 == "player" then
             ApplySetting(true)
@@ -93,6 +105,7 @@ SlashCmdList["SpellQueuePerSpec"] = function(msg)
 
         local classFile = GetClassFile()
         local specID = GetSpecID()
+
         if not specID then
             Print("No specialization detected.")
             return
@@ -100,6 +113,8 @@ SlashCmdList["SpellQueuePerSpec"] = function(msg)
 
         SpellQueuePerSpecDB[classFile] = SpellQueuePerSpecDB[classFile] or {}
         SpellQueuePerSpecDB[classFile][specID] = value
+
+        lastValue = nil -- 强制重新应用
 
         SetCVar("SpellQueueWindow", value)
 
