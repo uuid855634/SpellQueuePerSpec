@@ -1,8 +1,8 @@
-## Interface: 120000, 120001
+## Interface: 120107
 ## Title: SpellQueuePerSpec
 ## Notes: Per Spec Spell Queue Window Control
 ## Author: uuid855634
-## Version: 1.0
+## Version: 1.2
 ## SavedVariables: SpellQueuePerSpecDB
 
 SpellQueuePerSpec.lua
